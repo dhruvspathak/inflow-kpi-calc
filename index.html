@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FY27 TBU KPI Calculator</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const { useState, useMemo } = React;
+
+      function KPICalculator() {
+        const kpiConfig = [
+          { id: 'T1', name: 'CP Training & Enablement', category: 'Base', target: 8, weight: 20, cap: 100 },
+          { id: 'T2', name: 'CP Training Experience Rating', category: 'Base', target: 5, weight: 10, cap: 100 },
+          { id: 'T5', name: 'EC Opportunities', category: 'Base', target: 14, weight: 20, cap: 100 },
+          { id: 'T6', name: 'EC Opportunity Conversion', category: 'Base', target: 4, weight: 30, cap: 100 },
+          { id: 'T8', name: 'Portfolio Coverage', category: 'Base', target: 4, weight: 10, cap: 100 },
+          { id: 'T9', name: 'FM Overall Satisfaction Rating', category: 'Base', target: 5, weight: 10, cap: 100 },
+          { id: 'T7', name: 'EC Opportunity Conversion Plus', category: 'Stretch', target: 10, weight: 100, cap: null },
+        ];
+
+        const initialAchievements = {
+          T1: 8, T2: 5, T5: 14, T6: 4, T8: 4, T9: 5, T7: 10,
+        };
+
+        const [achievements, setAchievements] = useState(initialAchievements);
+
+        const updateAchievement = (id, value) => {
+          const numeric = Number(value);
+          setAchievements((prev) => ({
+            ...prev,
+            [id]: isNaN(numeric) ? 0 : numeric,
+          }));
+        };
+
+        const calculations = useMemo(() => {
+          let baseScore = 0;
+          let stretchScore = 0;
+
+          const rows = kpiConfig.map((item) => {
+            const ach = Number(achievements[item.id] || 0);
+            const rawScore = (ach / item.target) * 100;
+            const effectiveScore = item.cap ? Math.min(rawScore, item.cap) : rawScore;
+            const weightedScore = (effectiveScore * item.weight) / 100;
+
+            if (item.category === 'Base') {
+              baseScore += weightedScore;
+            } else {
+              stretchScore += weightedScore;
+            }
+
+            return { ...item, ach, rawScore, effectiveScore, weightedScore };
+          });
+
+          const totalScore = baseScore + stretchScore;
+          const baseEligible = baseScore >= 70;
+          const stretchEligible = baseScore >= 70;
+          let bonus = 0;
+
+          if (totalScore >= 250) bonus = 60000;
+          else if (totalScore >= 200) bonus = 40000;
+          else if (totalScore >= 150) bonus = 20000;
+
+          return { rows, baseScore, stretchScore, totalScore, baseEligible, stretchEligible, bonus };
+        }, [achievements]);
+
+        const resetCalculator = () => setAchievements(initialAchievements);
+
+        return React.createElement(
+          'div',
+          { className: 'min-h-screen bg-slate-100 p-6 text-slate-900' },
+          React.createElement(
+            'div',
+            { className: 'mx-auto max-w-7xl rounded-3xl bg-white p-8 shadow-2xl' },
+            React.createElement(
+              'div',
+              { className: 'mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between' },
+              React.createElement(
+                'div',
+                null,
+                React.createElement('h1', { className: 'text-4xl font-bold tracking-tight' }, 'FY27 TBU KPI Calculator'),
+                React.createElement('p', { className: 'mt-2 text-sm text-slate-600' }, 'Based on the "May FY27 – Tech BU KPI Plan – Field Presales Team" document.')
+              ),
+              React.createElement(
+                'button',
+                { onClick: resetCalculator, className: 'rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:scale-105' },
+                'Reset Sample Values'
+              )
+            ),
+            React.createElement(
+              'div',
+              { className: 'overflow-x-auto rounded-2xl border border-slate-200' },
+              React.createElement(
+                'table',
+                { className: 'min-w-full border-collapse text-sm' },
+                React.createElement(
+                  'thead',
+                  null,
+                  React.createElement(
+                    'tr',
+                    { className: 'bg-yellow-300 text-slate-900' },
+                    React.createElement('th', { className: 'border px-4 py-3 text-left' }, 'ID'),
+                    React.createElement('th', { className: 'border px-4 py-3 text-left' }, 'KPI'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Category'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Target'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Achievement'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Score %'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Weight %'),
+                    React.createElement('th', { className: 'border px-4 py-3' }, 'Weighted Score')
+                  )
+                ),
+                React.createElement(
+                  'tbody',
+                  null,
+                  calculations.rows.map((row) =>
+                    React.createElement(
+                      'tr',
+                      { key: row.id, className: 'hover:bg-slate-50' },
+                      React.createElement('td', { className: 'border px-4 py-3 font-semibold' }, row.id),
+                      React.createElement('td', { className: 'border px-4 py-3' }, row.name),
+                      React.createElement(
+                        'td',
+                        { className: 'border px-4 py-3 text-center' },
+                        React.createElement(
+                          'span',
+                          { className: `rounded-full px-3 py-1 text-xs font-semibold ${row.category === 'Base' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}` },
+                          row.category
+                        )
+                      ),
+                      React.createElement('td', { className: 'border px-4 py-3 text-center font-medium' }, row.target),
+                      React.createElement(
+                        'td',
+                        { className: 'border px-4 py-3 text-center' },
+                        React.createElement('input', {
+                          type: 'number',
+                          min: '0',
+                          step: '0.1',
+                          value: achievements[row.id],
+                          onChange: (e) => updateAchievement(row.id, e.target.value),
+                          className: 'w-24 rounded-xl border border-slate-300 px-3 py-2 text-center focus:border-slate-700 focus:outline-none',
+                        })
+                      ),
+                      React.createElement(
+                        'td',
+                        { className: 'border px-4 py-3 text-center font-semibold' },
+                        `${row.effectiveScore.toFixed(2)}%`,
+                        row.rawScore > row.effectiveScore && React.createElement('div', { className: 'mt-1 text-xs text-orange-600' }, `Raw: ${row.rawScore.toFixed(2)}%`)
+                      ),
+                      React.createElement('td', { className: 'border px-4 py-3 text-center' }, `${row.weight}%`),
+                      React.createElement('td', { className: 'border px-4 py-3 text-center font-bold' }, `${row.weightedScore.toFixed(2)}%`)
+                    )
+                  )
+                )
+              )
+            ),
+            React.createElement(
+              'div',
+              { className: 'mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4' },
+              React.createElement(
+                'div',
+                { className: 'rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm' },
+                React.createElement('div', { className: 'text-sm font-medium text-slate-500' }, 'Base KPI Score'),
+                React.createElement('div', { className: 'mt-2 text-4xl font-bold' }, `${calculations.baseScore.toFixed(2)}%`),
+                React.createElement(
+                  'div',
+                  { className: `mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${calculations.baseEligible ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}` },
+                  calculations.baseEligible ? 'Eligible for Base Variable Pay' : 'Below 70% Threshold'
+                )
+              ),
+              React.createElement(
+                'div',
+                { className: 'rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm' },
+                React.createElement('div', { className: 'text-sm font-medium text-slate-500' }, 'Stretch KPI Score'),
+                React.createElement('div', { className: 'mt-2 text-4xl font-bold' }, `${calculations.stretchScore.toFixed(2)}%`),
+                React.createElement(
+                  'div',
+                  { className: `mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${calculations.stretchEligible ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}` },
+                  calculations.stretchEligible ? 'Stretch KPI Active' : 'Base KPI below 70%'
+                )
+              ),
+              React.createElement(
+                'div',
+                { className: 'rounded-3xl border border-slate-200 bg-slate-900 p-6 text-white shadow-sm' },
+                React.createElement('div', { className: 'text-sm font-medium text-slate-300' }, 'Combined KPI Score'),
+                React.createElement('div', { className: 'mt-2 text-4xl font-bold' }, `${calculations.totalScore.toFixed(2)}%`),
+                React.createElement('div', { className: 'mt-3 text-xs text-slate-300' }, 'Base + Stretch combined score')
+              ),
+              React.createElement(
+                'div',
+                { className: 'rounded-3xl border border-slate-200 bg-emerald-50 p-6 shadow-sm' },
+                React.createElement('div', { className: 'text-sm font-medium text-emerald-700' }, 'High Performance Bonus'),
+                React.createElement('div', { className: 'mt-2 text-4xl font-bold text-emerald-900' }, `₹${calculations.bonus.toLocaleString('en-IN')}`),
+                React.createElement('div', { className: 'mt-3 text-xs text-emerald-700' }, '150% = ₹20K · 200% = ₹40K · 250% = ₹60K')
+              )
+            ),
+            React.createElement(
+              'div',
+              { className: 'mt-8 rounded-3xl border border-amber-200 bg-amber-50 p-6' },
+              React.createElement('h2', { className: 'text-lg font-bold text-amber-900' }, 'Calculation Logic Implemented'),
+              React.createElement(
+                'ul',
+                { className: 'mt-4 space-y-2 text-sm leading-6 text-amber-900' },
+                React.createElement('li', null, '• Score % = (Achievement ÷ Target) × 100'),
+                React.createElement('li', null, '• Base KPI rows are capped at 100% payout as specified in the document.'),
+                React.createElement('li', null, '• Stretch KPI (T7) is uncapped and contributes beyond 100%.'),
+                React.createElement('li', null, '• Weighted Score = (Score % × Weight %) ÷ 100'),
+                React.createElement('li', null, '• Minimum 70% Base KPI score required for Base/Stretch eligibility.'),
+                React.createElement('li', null, '• High-performance bonus thresholds are calculated using combined annual-equivalent KPI achievement logic.')
+              )
+            )
+          )
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(KPICalculator));
+    </script>
+  </body>
+</html>
